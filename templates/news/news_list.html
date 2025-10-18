@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Lista de Noticias - Portal de Noticias{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado de la página -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-4">
+                <i class="fas fa-newspaper text-primary me-3"></i>
+                Últimas Noticias
+            </h1>
+            <p class="lead text-muted">Mantente informado con las noticias más recientes</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            {% if user.is_authenticated %}
+                <a href="{% url 'news:create' %}" class="btn btn-primary btn-custom">
+                    <i class="fas fa-plus me-2"></i>Nueva Noticia
+                </a>
+            {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <a href="{% url 'login' %}" class="alert-link">Inicia sesión</a> 
+                    para crear noticias
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Lista de noticias -->
+    {% if noticias %}
+        <div class="row">
+            {% for noticia in noticias %}
+                <div class="col-lg-6 col-xl-4 mb-4">
+                    <div class="card news-card h-100">
+                        <!-- Imagen de la noticia -->
+                        {% if noticia.imagen %}
+                            <img src="{{ noticia.imagen.url }}" 
+                                 class="card-img-top news-image" 
+                                 alt="{{ noticia.titulo }}">
+                        {% else %}
+                            <div class="card-img-top news-image bg-light d-flex align-items-center justify-content-center">
+                                <i class="fas fa-image fa-3x text-muted"></i>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="card-body d-flex flex-column">
+                            <!-- Título de la noticia -->
+                            <h5 class="card-title">
+                                <a href="{% url 'news:detail' noticia.pk %}" class="news-title">
+                                    {{ noticia.titulo }}
+                                </a>
+                            </h5>
+                            
+                            <!-- Subtítulo -->
+                            {% if noticia.subtitulo %}
+                                <p class="card-text text-muted">{{ noticia.subtitulo|truncatewords:15 }}</p>
+                            {% endif %}
+                            
+                            <!-- Cuerpo (preview) -->
+                            <p class="card-text flex-grow-1">
+                                {{ noticia.cuerpo|truncatewords:20 }}
+                            </p>
+                            
+                            <!-- Metadatos -->
+                            <div class="news-meta mt-auto">
+                                <small>
+                                    <i class="fas fa-user me-1"></i>{{ noticia.autor.username }}
+                                    <span class="mx-2">•</span>
+                                    <i class="fas fa-calendar me-1"></i>{{ noticia.fecha|date:"d/m/Y H:i" }}
+                                </small>
+                            </div>
+                            
+                            <!-- Botones de acción -->
+                            <div class="action-buttons mt-3">
+                                <a href="{% url 'news:detail' noticia.pk %}" 
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-eye me-1"></i>Leer más
+                                </a>
+                                
+                                {% if user == noticia.autor %}
+                                    <a href="{% url 'news:update' noticia.pk %}" 
+                                       class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-edit me-1"></i>Editar
+                                    </a>
+                                    <a href="{% url 'news:delete' noticia.pk %}" 
+                                       class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-trash me-1"></i>Eliminar
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Paginación -->
+        {% if is_paginated %}
+            <nav aria-label="Paginación de noticias">
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                <i class="fas fa-angle-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">
+                            {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+        
+    {% else %}
+        <!-- Mensaje cuando no hay noticias -->
+        <div class="text-center py-5">
+            <i class="fas fa-newspaper fa-5x text-muted mb-3"></i>
+            <h3 class="text-muted">No hay noticias disponibles</h3>
+            <p class="text-muted">Sé el primero en compartir una noticia.</p>
+            {% if user.is_authenticated %}
+                <a href="{% url 'news:create' %}" class="btn btn-primary btn-custom">
+                    <i class="fas fa-plus me-2"></i>Crear Primera Noticia
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary btn-custom">
+                    <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Iniciar Sesión - Portal de Noticias{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        border-top: 4px solid #007bff;
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .login-icon {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="login-container">
+                <!-- Encabezado -->
+                <div class="login-header">
+                    <div class="login-icon">
+                        <i class="fas fa-user fa-2x"></i>
+                    </div>
+                    <h1 class="h3 text-primary">Iniciar Sesión</h1>
+                    <p class="text-muted">Accede a tu cuenta para crear y gestionar noticias</p>
+                </div>
+                
+                <!-- Formulario de login -->
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <!-- Campo de usuario -->
+                    <div class="form-floating mb-3">
+                        <input type="text" 
+                               class="form-control {% if form.username.errors %}is-invalid{% endif %}" 
+                               id="id_username" 
+                               name="username" 
+                               value="{{ form.username.value|default:'' }}"
+                               placeholder="Nombre de usuario"
+                               required
+                               autofocus>
+                        <label for="id_username">
+                            <i class="fas fa-user me-1"></i>Nombre de usuario
+                        </label>
+                        {% if form.username.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.username.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Campo de contraseña -->
+                    <div class="form-floating mb-3">
+                        <input type="password" 
+                               class="form-control {% if form.password.errors %}is-invalid{% endif %}" 
+                               id="id_password" 
+                               name="password" 
+                               placeholder="Contraseña"
+                               required>
+                        <label for="id_password">
+                            <i class="fas fa-lock me-1"></i>Contraseña
+                        </label>
+                        {% if form.password.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.password.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Errores generales del formulario -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            {{ form.non_field_errors.0 }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Botón de envío -->
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                        </button>
+                    </div>
+                    
+                    <!-- Enlaces adicionales -->
+                    <div class="text-center">
+                        <small class="text-muted">
+                            ¿No tienes una cuenta? 
+                            <a href="{% url 'admin:index' %}" class="text-decoration-none">
+                                Contacta al administrador
+                            </a>
+                        </small>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Información adicional -->
+            <div class="text-center mt-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-info-circle text-info me-2"></i>
+                            Información
+                        </h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                Solo los usuarios registrados pueden crear y gestionar noticias. 
+                                Puedes ver todas las noticias sin necesidad de iniciar sesión.
+                            </small>
+                        </p>
+                        <a href="{% url 'news:list' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>Ver Noticias Públicas
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Enfocar el campo de usuario si está vacío, sino enfocar contraseña
+    const usernameField = document.getElementById('id_username');
+    const passwordField = document.getElementById('id_password');
+    
+    if (usernameField.value.trim() === '') {
+        usernameField.focus();
+    } else {
+        passwordField.focus();
+    }
+    
+    // Validación básica del formulario
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const username = usernameField.value.trim();
+        const password = passwordField.value.trim();
+        
+        if (username === '' || password === '') {
+            e.preventDefault();
+            alert('Por favor, completa todos los campos.');
+            return false;
+        }
+    });
+    
+    // Mostrar/ocultar contraseña
+    const togglePassword = document.createElement('button');
+    togglePassword.type = 'button';
+    togglePassword.className = 'btn btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2';
+    togglePassword.style.border = 'none';
+    togglePassword.style.background = 'none';
+    togglePassword.innerHTML = '<i class="fas fa-eye"></i>';
+    
+    const passwordContainer = passwordField.parentElement;
+    passwordContainer.style.position = 'relative';
+    passwordContainer.appendChild(togglePassword);
+    
+    togglePassword.addEventListener('click', function() {
+        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordField.setAttribute('type', type);
+        
+        const icon = this.querySelector('i');
+        icon.className = type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+    });
+});
+</script>
+{% endblock %}

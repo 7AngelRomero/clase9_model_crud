@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo_pagina }} - Portal de Noticias{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos adicionales para el formulario */
+    .form-floating textarea {
+        min-height: 120px;
+    }
+    
+    .image-preview {
+        max-width: 300px;
+        max-height: 200px;
+        border-radius: 8px;
+        margin-top: 10px;
+    }
+    
+    .char-counter {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Navegación breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{% url 'news:list' %}">
+                    <i class="fas fa-home me-1"></i>Inicio
+                </a>
+            </li>
+            <li class="breadcrumb-item active">{{ titulo_pagina }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Formulario principal -->
+            <div class="form-container">
+                <h1 class="form-title">
+                    <i class="fas fa-edit me-2"></i>{{ titulo_pagina }}
+                </h1>
+                
+                <!-- Formulario -->
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Título -->
+                    <div class="form-floating mb-3">
+                        <input type="text" 
+                               class="form-control {% if form.titulo.errors %}is-invalid{% endif %}" 
+                               id="id_titulo" 
+                               name="titulo" 
+                               value="{{ form.titulo.value|default:'' }}"
+                               placeholder="Título de la noticia"
+                               maxlength="200"
+                               required>
+                        <label for="id_titulo">
+                            <i class="fas fa-heading me-1"></i>Título *
+                        </label>
+                        <div class="char-counter">
+                            <span id="titulo-count">0</span>/200 caracteres
+                        </div>
+                        {% if form.titulo.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.titulo.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Subtítulo -->
+                    <div class="form-floating mb-3">
+                        <input type="text" 
+                               class="form-control {% if form.subtitulo.errors %}is-invalid{% endif %}" 
+                               id="id_subtitulo" 
+                               name="subtitulo" 
+                               value="{{ form.subtitulo.value|default:'' }}"
+                               placeholder="Subtítulo (opcional)"
+                               maxlength="300">
+                        <label for="id_subtitulo">
+                            <i class="fas fa-text-height me-1"></i>Subtítulo
+                        </label>
+                        <div class="char-counter">
+                            <span id="subtitulo-count">0</span>/300 caracteres
+                        </div>
+                        {% if form.subtitulo.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.subtitulo.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Encargos -->
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control {% if form.encargos.errors %}is-invalid{% endif %}" 
+                                  id="id_encargos" 
+                                  name="encargos" 
+                                  placeholder="Encargos y responsabilidades"
+                                  style="min-height: 100px;">{{ form.encargos.value|default:'' }}</textarea>
+                        <label for="id_encargos">
+                            <i class="fas fa-tasks me-1"></i>Encargos y Responsabilidades
+                        </label>
+                        <div class="form-text">
+                            Describe las responsabilidades o asignaciones relacionadas con esta noticia.
+                        </div>
+                        {% if form.encargos.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.encargos.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Cuerpo de la noticia -->
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control {% if form.cuerpo.errors %}is-invalid{% endif %}" 
+                                  id="id_cuerpo" 
+                                  name="cuerpo" 
+                                  placeholder="Contenido de la noticia"
+                                  style="min-height: 200px;"
+                                  required>{{ form.cuerpo.value|default:'' }}</textarea>
+                        <label for="id_cuerpo">
+                            <i class="fas fa-align-left me-1"></i>Contenido de la Noticia *
+                        </label>
+                        <div class="form-text">
+                            Escribe el contenido completo de la noticia. Puedes usar saltos de línea para separar párrafos.
+                        </div>
+                        {% if form.cuerpo.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.cuerpo.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Imagen -->
+                    <div class="mb-3">
+                        <label for="id_imagen" class="form-label">
+                            <i class="fas fa-image me-1"></i>Imagen
+                        </label>
+                        <input type="file" 
+                               class="form-control {% if form.imagen.errors %}is-invalid{% endif %}" 
+                               id="id_imagen" 
+                               name="imagen"
+                               accept="image/*">
+                        <div class="form-text">
+                            Formatos soportados: JPG, PNG, GIF. Tamaño máximo: 5MB.
+                        </div>
+                        
+                        <!-- Preview de imagen actual (para edición) -->
+                        {% if form.instance.imagen %}
+                            <div class="mt-2">
+                                <small class="text-muted">Imagen actual:</small><br>
+                                <img src="{{ form.instance.imagen.url }}" 
+                                     class="image-preview" 
+                                     alt="Imagen actual">
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Preview de nueva imagen -->
+                        <div id="image-preview-container" class="mt-2" style="display: none;">
+                            <small class="text-muted">Vista previa:</small><br>
+                            <img id="image-preview" class="image-preview" alt="Vista previa">
+                        </div>
+                        
+                        {% if form.imagen.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.imagen.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Botones de acción -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'news:list' %}" class="btn btn-secondary btn-custom">
+                            <i class="fas fa-times me-1"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-custom">
+                            <i class="fas fa-save me-1"></i>{{ boton_texto }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Sidebar con ayuda -->
+        <div class="col-lg-4">
+            <div class="sticky-top" style="top: 2rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-lightbulb me-2"></i>Consejos
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-1"></i>
+                                <small>Usa un título claro y descriptivo</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-1"></i>
+                                <small>El subtítulo debe complementar el título</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-1"></i>
+                                <small>Estructura el contenido en párrafos</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-1"></i>
+                                <small>Usa imágenes de alta calidad</small>
+                            </li>
+                            <li>
+                                <i class="fas fa-check text-success me-1"></i>
+                                <small>Revisa la ortografía antes de publicar</small>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Contador de caracteres para título
+    const tituloInput = document.getElementById('id_titulo');
+    const tituloCount = document.getElementById('titulo-count');
+    
+    function updateTituloCount() {
+        tituloCount.textContent = tituloInput.value.length;
+    }
+    
+    tituloInput.addEventListener('input', updateTituloCount);
+    updateTituloCount(); // Inicializar contador
+    
+    // Contador de caracteres para subtítulo
+    const subtituloInput = document.getElementById('id_subtitulo');
+    const subtituloCount = document.getElementById('subtitulo-count');
+    
+    function updateSubtituloCount() {
+        subtituloCount.textContent = subtituloInput.value.length;
+    }
+    
+    subtituloInput.addEventListener('input', updateSubtituloCount);
+    updateSubtituloCount(); // Inicializar contador
+    
+    // Preview de imagen
+    const imageInput = document.getElementById('id_imagen');
+    const previewContainer = document.getElementById('image-preview-container');
+    const previewImage = document.getElementById('image-preview');
+    
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewContainer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else {
+            previewContainer.style.display = 'none';
+        }
+    });
+    
+    // Validación del formulario
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Validar título
+        if (tituloInput.value.trim() === '') {
+            tituloInput.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            tituloInput.classList.remove('is-invalid');
+        }
+        
+        // Validar cuerpo
+        const cuerpoInput = document.getElementById('id_cuerpo');
+        if (cuerpoInput.value.trim() === '') {
+            cuerpoInput.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            cuerpoInput.classList.remove('is-invalid');
+        }
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert('Por favor, completa todos los campos obligatorios.');
+        }
+    });
+});
+</script>
+{% endblock %}
